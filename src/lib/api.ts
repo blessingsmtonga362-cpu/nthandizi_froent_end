@@ -1,7 +1,6 @@
-
-
 export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "https://student-profile-api-ofh2.onrender.com"
+  process.env.NEXT_PUBLIC_API_URL ??
+  "https://student-profile-api-ofh2.onrender.com"
 ).replace(/\/+$/, "");
 
 // Token helpers
@@ -396,7 +395,9 @@ export interface ReviewAdminApplicantPayload {
   reviewComments?: string;
 }
 
-function normalizeApplicationStatus(status?: string | null): ApplicationStatus["status"] {
+function normalizeApplicationStatus(
+  status?: string | null,
+): ApplicationStatus["status"] {
   switch (status) {
     case "submitted":
       return "submitted";
@@ -412,7 +413,9 @@ function normalizeApplicationStatus(status?: string | null): ApplicationStatus["
   }
 }
 
-function deriveStatusFromReviewApplication(data: ReviewApplicationResponse): ApplicationStatus {
+function deriveStatusFromReviewApplication(
+  data: ReviewApplicationResponse,
+): ApplicationStatus {
   const hasPersonalDetails = !!data.data.personalDetails;
   const hasAcademicDetails = !!data.data.academicDetails;
   const hasFamilyDetails = !!data.data.familyDetails;
@@ -442,7 +445,7 @@ function deriveStatusFromReviewApplication(data: ReviewApplicationResponse): App
   };
 }
 
-//  Core fetch wrapper 
+//  Core fetch wrapper
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 8000;
 
@@ -450,7 +453,7 @@ async function request<T>(
   path: string,
   options: RequestInit = {},
   timeoutMs: number = DEFAULT_REQUEST_TIMEOUT_MS,
-  authToken: string | null = getToken()
+  authToken: string | null = getToken(),
 ): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -476,15 +479,15 @@ async function request<T>(
       (error.name === "AbortError" || error.message.includes("aborted"))
     ) {
       throw new Error(
-        "Request timed out. Make sure the backend server is running and try again."
+        "Request timed out. Make sure the backend server is running and try again.",
       );
     }
-    
+
     if (error instanceof Error) throw error;
     throw new Error(
       typeof error === "string" && error.length > 0
         ? error
-        : "Network request failed. Please check your connection."
+        : "Network request failed. Please check your connection.",
     );
   } finally {
     clearTimeout(timeoutId);
@@ -498,15 +501,13 @@ async function request<T>(
         : typeof body?.error === "string" && body.error.trim().length > 0
           ? body.error
           : `Request failed: ${res.status}`;
-    
-  
 
     if (res.status === 401) {
       removeToken();
       throw new Error(
         message === "Unauthorized"
           ? "Session expired or not authenticated. Please sign in again."
-          : `Authentication failed. ${message}`
+          : `Authentication failed. ${message}`,
       );
     }
 
@@ -527,7 +528,7 @@ async function request<T>(
   }) as Promise<T>;
 }
 
-//  Auth 
+//  Auth
 
 export interface RegisterPayload {
   firstName: string;
@@ -550,32 +551,58 @@ export interface RegisterResponse {
   };
 }
 
-export async function registerUser(payload: RegisterPayload): Promise<RegisterResponse> {
-  return request<RegisterResponse>("/auth/register", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  }, 30000); 
+export async function registerUser(
+  payload: RegisterPayload,
+): Promise<RegisterResponse> {
+  return request<RegisterResponse>(
+    "/auth/register",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    30000,
+  );
 }
 
-export async function verifyEmail(token: string): Promise<{ success: boolean; email: string; emailVerified: boolean }> {
-  return request<{ success: boolean; email: string; emailVerified: boolean }>("/auth/email/verify", {
-    method: "POST",
-    body: JSON.stringify({ token }),
-  }, DEFAULT_REQUEST_TIMEOUT_MS, null);
+export async function verifyEmail(
+  token: string,
+): Promise<{ success: boolean; email: string; emailVerified: boolean }> {
+  return request<{ success: boolean; email: string; emailVerified: boolean }>(
+    "/auth/email/verify",
+    {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    },
+    DEFAULT_REQUEST_TIMEOUT_MS,
+    null,
+  );
 }
 
-export async function resendEmailVerification(): Promise<{ success: boolean; message: string }> {
+export async function resendEmailVerification(): Promise<{
+  success: boolean;
+  message: string;
+}> {
   const token = getVerificationToken();
   if (!token) {
-    throw new Error("Your verification session has expired. Sign in again to request a new link.");
+    throw new Error(
+      "Your verification session has expired. Sign in again to request a new link.",
+    );
   }
 
-  return request<{ success: boolean; message: string }>("/auth/email/verification", {
-    method: "POST",
-  }, 30000, token);
+  return request<{ success: boolean; message: string }>(
+    "/auth/email/verification",
+    {
+      method: "POST",
+    },
+    30000,
+    token,
+  );
 }
 
-export async function login(email: string, password: string): Promise<LoginResponse> {
+export async function login(
+  email: string,
+  password: string,
+): Promise<LoginResponse> {
   const raw = await request<{
     access_token: string;
     user: {
@@ -607,15 +634,16 @@ export async function login(email: string, password: string): Promise<LoginRespo
 }
 
 export async function logout(): Promise<void> {
-  
   removeToken();
 }
 
-//  Student 
+//  Student
 
 export async function getApplicationStatus(): Promise<ApplicationStatus> {
   try {
-    const raw = await request<RawApplicationStatus>("/student/application/status");
+    const raw = await request<RawApplicationStatus>(
+      "/student/application/status",
+    );
     return {
       status: normalizeApplicationStatus(raw.status ?? raw.applicationStatus),
       completedSteps: raw.completedSteps ?? 0,
@@ -625,7 +653,9 @@ export async function getApplicationStatus(): Promise<ApplicationStatus> {
     };
   } catch (statusError) {
     try {
-      const reviewData = await request<ReviewApplicationResponse>("/review/my-application");
+      const reviewData = await request<ReviewApplicationResponse>(
+        "/review/my-application",
+      );
       return deriveStatusFromReviewApplication(reviewData);
     } catch {
       const message =
@@ -638,12 +668,16 @@ export async function getApplicationStatus(): Promise<ApplicationStatus> {
 }
 
 export async function getStudentNotifications(): Promise<Notification[]> {
-  const res = await request<{ success: boolean; data: Notification[] }>("/notifications");
+  const res = await request<{ success: boolean; data: Notification[] }>(
+    "/notifications",
+  );
   return res.data ?? [];
 }
 
 export async function getStudentUnreadCount(): Promise<number> {
-  const res = await request<{ success: boolean; unreadCount: number }>("/notifications/unread-count");
+  const res = await request<{ success: boolean; unreadCount: number }>(
+    "/notifications/unread-count",
+  );
   return res.unreadCount ?? 0;
 }
 
@@ -663,7 +697,9 @@ export async function clearAllNotifications(): Promise<void> {
   return request<void>("/notifications/clear-all", { method: "DELETE" });
 }
 
-export async function submitApplication(payload: unknown): Promise<SubmitApplicationResponse> {
+export async function submitApplication(
+  payload: unknown,
+): Promise<SubmitApplicationResponse> {
   return request<SubmitApplicationResponse>("/review/submit-application", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -677,7 +713,7 @@ export async function saveApplicationDraft(payload: unknown): Promise<void> {
   });
 }
 
-//  Admin 
+//  Admin
 
 export async function getAdminDashboardStats(): Promise<DashboardStats> {
   return request<DashboardStats>("/admin/dashboard/stats");
@@ -698,30 +734,47 @@ export async function saveRankingCriteriaTemplate(payload: {
   });
 }
 
-export async function activateRankingCriteriaTemplate(id: string): Promise<RankingCriteriaTemplate> {
-  return request<RankingCriteriaTemplate>(`/ranking/criteria/templates/${id}/activate`, {
-    method: "PATCH",
-  });
+export async function activateRankingCriteriaTemplate(
+  id: string,
+): Promise<RankingCriteriaTemplate> {
+  return request<RankingCriteriaTemplate>(
+    `/ranking/criteria/templates/${id}/activate`,
+    {
+      method: "PATCH",
+    },
+  );
 }
 
 export async function activateDefaultRankingCriteria(): Promise<RankingCriteriaTemplate> {
-  return request<RankingCriteriaTemplate>("/ranking/criteria/default/activate", {
-    method: "PATCH",
-  });
+  return request<RankingCriteriaTemplate>(
+    "/ranking/criteria/default/activate",
+    {
+      method: "PATCH",
+    },
+  );
 }
 
-export async function deleteRankingCriteriaTemplate(id: string): Promise<{ success: boolean; message: string }> {
-  return request<{ success: boolean; message: string }>(`/ranking/criteria/templates/${id}`, {
-    method: "DELETE",
-  });
+export async function deleteRankingCriteriaTemplate(
+  id: string,
+): Promise<{ success: boolean; message: string }> {
+  return request<{ success: boolean; message: string }>(
+    `/ranking/criteria/templates/${id}`,
+    {
+      method: "DELETE",
+    },
+  );
 }
 
 export async function getAdminNotifications(): Promise<Notification[]> {
-  const res = await request<{ success: boolean; data: Notification[] }>("/admin/notifications");
+  const res = await request<{ success: boolean; data: Notification[] }>(
+    "/admin/notifications",
+  );
   return res.data ?? [];
 }
 
-export async function markAdminNotificationRead(id: string | number): Promise<void> {
+export async function markAdminNotificationRead(
+  id: string | number,
+): Promise<void> {
   return request<void>(`/admin/notifications/${id}/read`, { method: "PATCH" });
 }
 
@@ -756,14 +809,22 @@ export interface ApplicantScoreBreakdown {
   flagReasons: string[];
 }
 
-export async function getApplicantScoreBreakdown(userId: string): Promise<ApplicantScoreBreakdown> {
-  return request<ApplicantScoreBreakdown>("/ranking/comprehensive/calculate", {
-    method: "POST",
-    body: JSON.stringify({ userId }),
-  }, 15000);
+export async function getApplicantScoreBreakdown(
+  userId: string,
+): Promise<ApplicantScoreBreakdown> {
+  return request<ApplicantScoreBreakdown>(
+    "/ranking/comprehensive/calculate",
+    {
+      method: "POST",
+      body: JSON.stringify({ userId }),
+    },
+    15000,
+  );
 }
 
-export async function getAdminApplicantDetails(userId: string): Promise<AdminApplicantDetailsResponse> {
+export async function getAdminApplicantDetails(
+  userId: string,
+): Promise<AdminApplicantDetailsResponse> {
   return request<AdminApplicantDetailsResponse>(`/admin/users/${userId}`);
 }
 
@@ -771,18 +832,25 @@ export async function reviewAdminApplicant(
   userId: string,
   payload: ReviewAdminApplicantPayload,
 ): Promise<{ message: string; applicant: AdminApplicantProfile }> {
-  return request<{ message: string; applicant: AdminApplicantProfile }>(`/admin/users/${userId}/review`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
+  return request<{ message: string; applicant: AdminApplicantProfile }>(
+    `/admin/users/${userId}/review`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export async function getApprovedAdminApplicants(): Promise<AdminApplicantsByStatusResponse> {
-  return request<AdminApplicantsByStatusResponse>("/admin/applications/approved");
+  return request<AdminApplicantsByStatusResponse>(
+    "/admin/applications/approved",
+  );
 }
 
 export async function getFlaggedAdminApplicants(): Promise<AdminApplicantsByStatusResponse> {
-  return request<AdminApplicantsByStatusResponse>("/admin/applications/flagged");
+  return request<AdminApplicantsByStatusResponse>(
+    "/admin/applications/flagged",
+  );
 }
 
 export interface AdminApplicantsResponse {
@@ -802,7 +870,9 @@ export async function getSponsorDetails(id: string): Promise<SponsorDetails> {
   return request<SponsorDetails>(`/sponsors/${id}`);
 }
 
-export async function deleteSponsor(id: string): Promise<{ success: boolean; message: string }> {
+export async function deleteSponsor(
+  id: string,
+): Promise<{ success: boolean; message: string }> {
   return request<{ success: boolean; message: string }>(`/sponsors/${id}`, {
     method: "DELETE",
   });
@@ -898,13 +968,19 @@ export interface TransferHistoryResponse {
 export async function initiateTransfer(
   payload: InitiateTransferPayload,
 ): Promise<InitiateTransferResponse> {
-  return request<InitiateTransferResponse>("/transfer", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  }, 30000);
+  return request<InitiateTransferResponse>(
+    "/transfer",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    30000,
+  );
 }
 
-export async function getTransferStatus(reference: string): Promise<TransferStatusResponse> {
+export async function getTransferStatus(
+  reference: string,
+): Promise<TransferStatusResponse> {
   return request<TransferStatusResponse>(`/transfer/${reference}/status`);
 }
 
@@ -923,7 +999,9 @@ export interface ApprovedStudentForDisbursement {
   paymentPhoneNumber?: string;
 }
 
-export async function getApprovedStudentsForDisbursement(): Promise<ApprovedStudentForDisbursement[]> {
+export async function getApprovedStudentsForDisbursement(): Promise<
+  ApprovedStudentForDisbursement[]
+> {
   // Fetch approved applicants and sponsors in parallel, then cross-reference
   const [approvedRes, sponsorsRes] = await Promise.allSettled([
     request<AdminApplicantsByStatusResponse>("/admin/applications/approved"),
@@ -932,15 +1010,16 @@ export async function getApprovedStudentsForDisbursement(): Promise<ApprovedStud
 
   const applicants =
     approvedRes.status === "fulfilled" ? approvedRes.value.applicants : [];
-  const sponsors =
-    sponsorsRes.status === "fulfilled" ? sponsorsRes.value : [];
+  const sponsors = sponsorsRes.status === "fulfilled" ? sponsorsRes.value : [];
 
   // Build a map of userId → sponsorName by fetching each sponsor's allocations
   const userSponsorMap = new Map<string, string>();
   await Promise.allSettled(
     sponsors.map(async (sponsor) => {
       try {
-        const details = await request<SponsorDetails>(`/sponsors/${sponsor.id}`);
+        const details = await request<SponsorDetails>(
+          `/sponsors/${sponsor.id}`,
+        );
         for (const applicant of details.applicants) {
           userSponsorMap.set(applicant.userId, sponsor.name);
         }
@@ -968,7 +1047,9 @@ export async function getApplicantPaymentDetails(userId: string): Promise<{
   bankAccount: string | null;
   accountName: string | null;
 }> {
-  const details = await request<AdminApplicantDetailsResponse>(`/admin/users/${userId}`);
+  const details = await request<AdminApplicantDetailsResponse>(
+    `/admin/users/${userId}`,
+  );
   const p = details.application.personalDetails;
   return {
     paymentMethod: p?.paymentMethod ?? null,
