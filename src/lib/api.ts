@@ -447,7 +447,7 @@ function deriveStatusFromReviewApplication(
 
 //  Core fetch wrapper
 
-const DEFAULT_REQUEST_TIMEOUT_MS = 8000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 60000;
 
 async function request<T>(
   path: string,
